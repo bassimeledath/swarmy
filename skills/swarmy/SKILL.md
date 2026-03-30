@@ -41,13 +41,35 @@ When the user invokes swarmy, establish these before doing anything else. Check 
 
 **Then present a plan.** Goal, target, outcome, boundaries, iteration count, what the first iteration dispatches. Get confirmation before starting.
 
+## CRITICAL: How to dispatch
+
+**Every worker MUST be launched via the `/dispatch` skill (the Skill tool with skill="dispatch").** This is the ONLY mechanism for spawning workers.
+
+**NEVER use the Agent tool directly.** The Agent tool runs inside your context window and defeats the entire purpose of swarmy — context protection. If you use Agent, implementation noise floods your context and you'll hit compaction within a few iterations. The `/dispatch` skill spawns a fully separate CLI process with its own context window.
+
+**How to dispatch a worker:**
+
+Use the Skill tool:
+```
+Skill(skill="dispatch", args="<model> to <task description>")
+```
+
+Examples:
+```
+Skill(skill="dispatch", args="opus to explore the codebase for performance bottlenecks and write findings to .swarmy/explore-i1.md")
+Skill(skill="dispatch", args="sonnet to implement the column-counting fix from .swarmy/explore-i1.md in src/renderer.ts")
+Skill(skill="dispatch", args="opus to run the test suite against the current implementation and write only the score to .swarmy/results/i1-c1.txt")
+```
+
+If you catch yourself about to use `Agent(...)`, stop and use `Skill(skill="dispatch", ...)` instead. Every single time.
+
 ## Primitives
 
 Always true. How they compose is your call.
 
 ### 1. You dispatch all execution
 
-All implementation, research, and testing is dispatched to separate agent instances. You read their outputs, interpret results, and make decisions. You never write implementation code, run evals, or judge outputs yourself. This keeps your context free of execution noise so you can sustain many iterations.
+All implementation, research, and testing is dispatched to separate agent instances **via `/dispatch`**. You read their outputs, interpret results, and make decisions. You never write implementation code, run evals, or judge outputs yourself. You never use the Agent tool. This keeps your context free of execution noise so you can sustain many iterations.
 
 ### 2. Role decoupling
 
@@ -174,6 +196,8 @@ Default: autonomous. Pull the human in when:
 Do NOT ask "should I continue?" between iterations. Stay autonomous by default.
 
 ## The Loop
+
+**Reminder: every "dispatch" below means `Skill(skill="dispatch", args="...")`. Never Agent.**
 
 ```
 SETUP
